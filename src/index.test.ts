@@ -6,7 +6,14 @@ import { loginLlama } from './index.ts';
 
 // Stands in for the LoginLlama API: answers with `score`, records each call.
 let score = 0;
-let calls: { authentication_outcome: string; ip_address?: string }[] = [];
+let action: string | undefined;
+let calls: {
+  authentication_outcome: string;
+  ip_address?: string;
+  device_id?: string;
+  timezone?: string;
+  session_id?: string;
+}[] = [];
 const realFetch = globalThis.fetch;
 let source: string | null = null;
 globalThis.fetch = async (input, init) => {
@@ -14,7 +21,13 @@ globalThis.fetch = async (input, init) => {
     source = new Headers(init?.headers).get('x-loginllama-source');
     calls.push(JSON.parse(String(init?.body)));
     return Response.json({
-      data: { attributes: { risk_score: score, risk_codes: [] } }
+      data: {
+        attributes: {
+          risk_score: score,
+          risk_codes: [],
+          ...(action ? { recommended_action: action } : {})
+        }
+      }
     });
   }
   return realFetch(input, init);
@@ -40,13 +53,18 @@ const credentials = {
 await auth.api.signUpEmail({ body: { ...credentials, name: 'Ada' } });
 
 // Through the HTTP handler, so each test sees what a browser would.
-const signIn = (password = credentials.password) =>
-  auth.handler(
+const signIn = (
+  password = credentials.password,
+  extraHeaders: Record<string, string> = {},
+  handler = auth.handler
+) =>
+  handler(
     new Request('http://localhost:3000/api/auth/sign-in/email', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-forwarded-for': '203.0.113.7, 10.0.0.1'
+        'x-forwarded-for': '203.0.113.7, 10.0.0.1',
+        ...extraHeaders
       },
       body: JSON.stringify({ email: credentials.email, password })
     })
@@ -54,7 +72,68 @@ const signIn = (password = credentials.password) =>
 
 beforeEach(() => {
   score = 0;
+  action = undefined;
   calls = [];
+});
+
+test('sends the device and time zone from the browser on both calls', async () => {
+  await signIn(credentials.password, {
+    'x-loginllama-client': '{"device_id":"tm_abc","timezone":"Europe/London"}'
+  });
+  for (const call of calls) {
+    assert.equal(call.device_id, 'tm_abc');
+    assert.equal(call.timezone, 'Europe/London');
+  }
+});
+
+test('drops a time zone the API would refuse', async () => {
+  await signIn(credentials.password, {
+    'x-loginllama-client': '{"timezone":"Not/AZone"}'
+  });
+  assert.equal(calls[0].timezone, undefined);
+});
+
+test('sends the new session, hashed, with the success report', async () => {
+  await signIn();
+  assert.equal(calls[0].session_id, undefined);
+  assert.match(calls[1].session_id ?? '', /^[0-9a-f]{64}$/);
+});
+
+test("refuses a sign-in the API says to deny", async () => {
+  score = 7;
+  action = 'deny';
+  const response = await signIn();
+  assert.equal(response.status, 403);
+});
+
+test('lets a step-up sign-in through by default', async () => {
+  score = 6;
+  action = 'step_up';
+  const response = await signIn();
+  assert.equal(response.status, 200);
+});
+
+test('refuses a step-up sign-in when asked to', async () => {
+  const strict = betterAuth({
+    secret: 'test-secret-that-is-long-enough-for-better-auth',
+    baseURL: 'http://localhost:3000',
+    database: memoryAdapter({
+      user: [],
+      session: [],
+      account: [],
+      verification: []
+    }),
+    emailAndPassword: { enabled: true },
+    plugins: [loginLlama({ apiKey: 'test-key', stepUp: 'refuse' })]
+  });
+  await strict.api.signUpEmail({ body: { ...credentials, name: 'Ada' } });
+  score = 6;
+  action = 'step_up';
+  calls = [];
+
+  const response = await signIn(credentials.password, {}, strict.handler);
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, 'LOGINLLAMA_STEP_UP');
 });
 
 test('lets a low-risk sign-in through and reports success', async () => {

@@ -30,8 +30,9 @@ free: [get a key](https://loginllama.app/signup?utm_source=npm&utm_medium=readme
 On every email and password sign-in, before Better Auth creates the session, the
 plugin sends the email, IP address and user agent to LoginLlama. It gets back a
 score from 0 to 10 and reason codes such as `known_tor_exit_node`, `known_vpn`,
-`impossible_travel_detected`, `new_login_location` and `known_bot`. At 8 or above the sign-in fails with a `403` and the
-error code `LOGINLLAMA_RISKY_SIGN_IN`.
+`impossible_travel_detected`, `new_login_location` and `known_bot`, and a
+`recommended_action`. When it says `deny` (8 and above) the sign-in fails with a
+`403` and the error code `LOGINLLAMA_RISKY_SIGN_IN`.
 
 After the sign-in it reports whether the password was right. That is how
 LoginLlama learns each user's usual devices and places, and why the scores get
@@ -46,19 +47,45 @@ A fraud check should never lock your users out.
 ```ts
 loginLlama({
   apiKey: process.env.LOGINLLAMA_API_KEY, // the default
-  blockAt: 8 // refuse at this score or above
+  stepUp: 'allow', // or 'refuse' for a score of 6 or 7
+  blockAt: undefined // set a score to refuse at instead of following LoginLlama
 });
 ```
 
-Start at 8 and lower it once you have watched real scores for a week. LoginLlama
-marks anything above 5 as risky.
+By default the plugin follows LoginLlama's `recommended_action`: it refuses
+`deny` and lets the rest through. For a score of 6 or 7 LoginLlama recommends a
+step up. With `stepUp: 'refuse'` the password sign-in fails with
+`LOGINLLAMA_STEP_UP`, so your page can offer a magic link or an emailed code
+instead. Users with Better Auth's `twoFactor` plugin are asked for their second
+factor anyway.
+
+## Send the device and time zone
+
+The plugin reads the browser's device id and time zone from the
+`X-LoginLlama-Client` header. They tell apart two laptops running Chrome on
+Windows, and catch a VPN no list knows. Add the header on the client:
+
+```ts
+import { collectClientContext } from 'loginllama/browser';
+
+await authClient.signIn.email(
+  { email, password },
+  { headers: { 'X-LoginLlama-Client': await collectClientContext() } }
+);
+```
+
+The plugin also sends a SHA-256 hash of the new session's id, so later events
+can be joined to the sign-in.
 
 ## Show the error
 
 ```ts
 const { error } = await authClient.signIn.email({ email, password });
 if (error?.code === 'LOGINLLAMA_RISKY_SIGN_IN') {
-  // Tell them why, and offer a password reset or support link.
+  // Don't say why. Offer a password reset or a support link.
+}
+if (error?.code === 'LOGINLLAMA_STEP_UP') {
+  // Offer a magic link or an emailed code.
 }
 ```
 
