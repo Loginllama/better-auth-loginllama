@@ -35,7 +35,7 @@
   "homepage": "https://loginllama.app/for-better-auth",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joshghent/better-auth-loginllama.git"
+    "url": "git+https://github.com/Loginllama/better-auth-loginllama.git"
   },
   "license": "MIT",
   "engines": {
