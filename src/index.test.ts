@@ -99,7 +99,7 @@ test('sends the new session, hashed, with the success report', async () => {
   assert.match(calls[1].session_id ?? '', /^[0-9a-f]{64}$/);
 });
 
-test("refuses a sign-in the API says to deny", async () => {
+test('refuses a sign-in the API says to deny', async () => {
   score = 7;
   action = 'deny';
   const response = await signIn();
