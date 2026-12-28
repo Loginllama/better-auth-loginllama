@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.1.0](https://github.com/Loginllama/better-auth-loginllama/compare/better-auth-loginllama-v1.0.2...better-auth-loginllama-v1.1.0) (2026-12-24)
+
+
+### Features
+
+* follow recommended_action, and send device, time zone and session ([#16](https://github.com/Loginllama/better-auth-loginllama/issues/16)) ([82c1b70](https://github.com/Loginllama/better-auth-loginllama/commit/82c1b70c65aacf33653b746d9b07dba7f6e313ad))
+
+
+### Other Changes
+
+* **deps-dev:** Bump better-auth ([#23](https://github.com/Loginllama/better-auth-loginllama/issues/23)) ([0e0344f](https://github.com/Loginllama/better-auth-loginllama/commit/0e0344f7b2254bd19cc725f25b5263075be3d86c))
+* **deps-dev:** Bump the minor-and-patch group with 4 updates ([#21](https://github.com/Loginllama/better-auth-loginllama/issues/21)) ([740f7e3](https://github.com/Loginllama/better-auth-loginllama/commit/740f7e37f6cc93849e2d6916eb34298dfdfa49cd))
+* **deps:** Bump actions/setup-node from 7.1.0 to 7.2.0 ([#13](https://github.com/Loginllama/better-auth-loginllama/issues/13)) ([67779b9](https://github.com/Loginllama/better-auth-loginllama/commit/67779b96dd1fb228701fc24de82f74392fd9d433))
+* **deps:** Bump googleapis/release-please-action from 5.0.0 to 5.0.3 ([#20](https://github.com/Loginllama/better-auth-loginllama/issues/20)) ([343bbce](https://github.com/Loginllama/better-auth-loginllama/commit/343bbcedcaf8b851d26888e6aab6e90d2ce11178))
+* **deps:** Bump googleapis/release-please-action from 5.0.3 to 5.0.4 ([#22](https://github.com/Loginllama/better-auth-loginllama/issues/22)) ([1c0d767](https://github.com/Loginllama/better-auth-loginllama/commit/1c0d7673ad7a2c78b21a3787b54af9e23bd8c688))
+
 ## [1.0.2](https://github.com/Loginllama/better-auth-loginllama/compare/better-auth-loginllama-v1.0.1...better-auth-loginllama-v1.0.2) (2026-12-02)
 
 
