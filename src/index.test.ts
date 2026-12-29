@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { betterAuth } from 'better-auth';
+import { twoFactor } from 'better-auth/plugins';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { loginLlama } from './index.ts';
 
@@ -113,6 +114,72 @@ test('lets a step-up sign-in through by default', async () => {
   action = 'step_up';
   const response = await signIn();
   assert.equal(response.status, 200);
+});
+
+test('asks a remembered device for its second factor on a step-up', async () => {
+  const secured = betterAuth({
+    ...auth.options,
+    database: memoryAdapter({
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+      twoFactor: []
+    }),
+    plugins: [
+      twoFactor({ skipVerificationOnEnable: true }),
+      loginLlama({ apiKey: 'test-key' })
+    ]
+  });
+  let jar = '';
+  // Keeps cookies between requests, as a browser does.
+  const post = async (path: string, body: object) => {
+    const response = await secured.handler(
+      new Request(`http://localhost:3000/api/auth${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+          cookie: jar
+        },
+        body: JSON.stringify(body)
+      })
+    );
+    const cookies = new Map(
+      jar
+        .split('; ')
+        .filter(Boolean)
+        .map((cookie) => cookie.split('=', 2) as [string, string])
+    );
+    for (const cookie of response.headers.getSetCookie()) {
+      const [name, value] = cookie.split(';')[0].split('=', 2);
+      if (value) cookies.set(name, value);
+      else cookies.delete(name);
+    }
+    jar = [...cookies].map((pair) => pair.join('=')).join('; ');
+    assert.equal(response.status, 200, `${path} ${response.status}`);
+    return response.json();
+  };
+  const { password } = credentials;
+
+  await post('/sign-up/email', { ...credentials, name: 'Ada' });
+  const { backupCodes } = await post('/two-factor/enable', { password });
+  await post('/sign-out', {});
+  await post('/sign-in/email', credentials);
+  await post('/two-factor/verify-backup-code', {
+    code: backupCodes[0],
+    trustDevice: true
+  });
+  await post('/sign-out', {});
+
+  const remembered = await post('/sign-in/email', credentials);
+  assert.equal(remembered.twoFactorRedirect, undefined);
+  await post('/sign-out', {});
+
+  score = 6;
+  action = 'step_up';
+  const risky = await post('/sign-in/email', credentials);
+  assert.equal(risky.twoFactorRedirect, true);
 });
 
 test('refuses a step-up sign-in when asked to', async () => {

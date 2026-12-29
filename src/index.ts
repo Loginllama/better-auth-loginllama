@@ -84,6 +84,20 @@ function clientContext(headers: Headers | undefined) {
   };
 }
 
+/**
+ * The request without the cookie that lets a remembered device skip the
+ * `twoFactor` plugin's second factor. Only this sign-in is affected: the
+ * browser keeps the cookie.
+ */
+function forgetDevice(headers: Headers | undefined) {
+  const cookies = (headers?.get('cookie') ?? '').split(/;\s*/);
+  return new Headers({
+    cookie: cookies
+      .filter((cookie) => !/^[^=]*\btrust_device=/.test(cookie))
+      .join('; ')
+  });
+}
+
 const SIGN_IN = '/sign-in/email';
 const CHECK_URL = 'https://loginllama.app/api/v1/login/check';
 
@@ -161,6 +175,9 @@ export const loginLlama = ({
                   'We need to check it is you. Sign in with a link or code sent to your email.',
                 code: 'LOGINLLAMA_STEP_UP'
               });
+            }
+            if (action === 'step_up') {
+              return { context: { headers: forgetDevice(ctx.headers) } };
             }
           })
         }
