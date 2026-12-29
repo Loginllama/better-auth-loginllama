@@ -47,6 +47,7 @@ A fraud check should never lock your users out.
 ```ts
 loginLlama({
   apiKey: process.env.LOGINLLAMA_API_KEY, // the default
+  ipSource: undefined, // worked out for you, see "Where the IP address comes from"
   stepUp: 'allow', // or 'refuse' for a score of 6 or 7
   blockAt: undefined // set a score to refuse at instead of following LoginLlama
 });
@@ -58,6 +59,29 @@ step up. With `stepUp: 'refuse'` the password sign-in fails with
 `LOGINLLAMA_STEP_UP`, so your page can offer a magic link or an emailed code
 instead. Users with Better Auth's `twoFactor` plugin are asked for their second
 factor anyway.
+
+## Where the IP address comes from
+
+You don't have to set anything. On Vercel, Fly.io and Cloudflare Workers the
+plugin reads the header the host always overwrites. Anywhere else it takes the
+nearest public address in `X-Forwarded-For`, reading from the right, and looks
+past Cloudflare if that is what it finds. A visitor can only add entries on the
+left, so behind a proxy they can't choose the address you see.
+
+That second case is a guess, and it is wrong if you run two public proxies, or
+no proxy at all. The LoginLlama dashboard tells you when it is guessing. To
+settle it, set `ipSource`:
+
+| `ipSource`              | Reads                                                  |
+| ----------------------- | ------------------------------------------------------ |
+| `'vercel'`              | `x-real-ip`                                            |
+| `'cloudflare'`          | `cf-connecting-ip`                                     |
+| `'fly'`                 | `fly-client-ip`                                        |
+| `{ header: 'x-my-ip' }` | a header your own proxy overwrites                     |
+| `{ trustedProxies: 1 }` | `x-forwarded-for`, that many entries in from the right |
+
+Version 1.1 and earlier used the first entry of `X-Forwarded-For`. The visitor
+writes that entry, so an attacker could claim to sign in from anywhere.
 
 ## Send the device and time zone
 

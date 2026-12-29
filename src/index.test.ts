@@ -10,6 +10,7 @@ let action: string | undefined;
 let calls: {
   authentication_outcome: string;
   ip_address?: string;
+  ip_address_source?: string;
   device_id?: string;
   timezone?: string;
   session_id?: string;
@@ -63,7 +64,8 @@ const signIn = (
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-forwarded-for': '203.0.113.7, 10.0.0.1',
+        // The visitor wrote the first entry. The proxy added the second.
+        'x-forwarded-for': '198.51.100.9, 203.0.113.7',
         ...extraHeaders
       },
       body: JSON.stringify({ email: credentials.email, password })
@@ -144,6 +146,7 @@ test('lets a low-risk sign-in through and reports success', async () => {
     ['pending', 'success']
   );
   assert.equal(calls[0].ip_address, '203.0.113.7');
+  assert.equal(calls[0].ip_address_source, 'guessed');
 });
 
 test('refuses a sign-in at the block threshold', async () => {
