@@ -58,7 +58,7 @@ By default the plugin follows LoginLlama's `recommended_action`: it refuses
 step up. With `stepUp: 'refuse'` the password sign-in fails with
 `LOGINLLAMA_STEP_UP`, so your page can offer a magic link or an emailed code
 instead. Users with Better Auth's `twoFactor` plugin are asked for their second
-factor anyway.
+factor either way, even on a device they chose to trust.
 
 ## Where the IP address comes from
 
