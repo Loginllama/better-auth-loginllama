@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { clientIp, type IpSource } from './client-ip.ts';
+
+export type { IpSource };
 
 export type LoginLlamaOptions = {
   /** Defaults to `process.env.LOGINLLAMA_API_KEY`. */
@@ -17,6 +20,14 @@ export type LoginLlamaOptions = {
    * sign-in page can offer a magic link or an emailed code instead.
    */
   stepUp?: 'allow' | 'refuse';
+  /**
+   * Where the visitor's IP address comes from: 'vercel', 'cloudflare', 'fly',
+   * `{ header }` for one your proxy overwrites, or `{ trustedProxies }` to
+   * count X-Forwarded-For from the right. Without it the address is worked out
+   * from the host and the forwarding headers, and the dashboard says when that
+   * was a guess.
+   */
+  ipSource?: IpSource;
 };
 
 type Outcome = 'pending' | 'success' | 'failed';
@@ -79,7 +90,8 @@ const CHECK_URL = 'https://loginllama.app/api/v1/login/check';
 export const loginLlama = ({
   apiKey = process.env.LOGINLLAMA_API_KEY,
   blockAt,
-  stepUp = 'allow'
+  stepUp = 'allow',
+  ipSource
 }: LoginLlamaOptions = {}) => {
   if (!apiKey) {
     throw new Error(
@@ -104,7 +116,7 @@ export const loginLlama = ({
       },
       body: JSON.stringify({
         identity_key: email,
-        ip_address: headers?.get('x-forwarded-for')?.split(',')[0]?.trim(),
+        ...clientIp(headers, ipSource),
         user_agent: headers?.get('user-agent') ?? undefined,
         authentication_outcome: outcome,
         ...clientContext(headers),
