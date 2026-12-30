@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.0](https://github.com/Loginllama/better-auth-loginllama/compare/better-auth-loginllama-v1.1.0...better-auth-loginllama-v1.2.0) (2026-12-30)
+
+
+### Features
+
+* ask a trusted device for its second factor on a risky sign-in ([#26](https://github.com/Loginllama/better-auth-loginllama/issues/26)) ([785ba4c](https://github.com/Loginllama/better-auth-loginllama/commit/785ba4c245039ba393ac8cf299d4d4c432da4047))
+
+
+### Bug Fixes
+
+* stop trusting the first X-Forwarded-For entry ([#24](https://github.com/Loginllama/better-auth-loginllama/issues/24)) ([f56f095](https://github.com/Loginllama/better-auth-loginllama/commit/f56f095415086b1438b7536c4d3608d57c9c0b34))
+
+
+### Other Changes
+
+* **deps-dev:** Bump the minor-and-patch group with 2 updates ([#27](https://github.com/Loginllama/better-auth-loginllama/issues/27)) ([0a66139](https://github.com/Loginllama/better-auth-loginllama/commit/0a66139e17d2bfe4ecc8e36911d647c87e6182db))
+
 ## [1.1.0](https://github.com/Loginllama/better-auth-loginllama/compare/better-auth-loginllama-v1.0.2...better-auth-loginllama-v1.1.0) (2026-12-24)
 
 
